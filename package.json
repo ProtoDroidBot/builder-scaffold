@@ -1,20 +1,4 @@
 {
-  "name": "builder-scaffold",
-  "private": true,
-  "type": "module",
-  "packageManager": "pnpm@10.17.0",
-  "scripts": {
-    "fmt": "prettier --write \"move-contracts/**/*.move\"",
-    "fmt:ts": "prettier --write \"ts-scripts/**/*.ts\"",
-    "fmt:check": "prettier --check \"move-contracts/**/*.move\" \"ts-scripts/**/*.ts\"",
-    "lint": "sh scripts/lint-move.sh",
-    "configure-rules": "tsx ts-scripts/smart_gate_extension/configure-rules.ts",
-    "authorise-gate-extension": "tsx ts-scripts/smart_gate_extension/authorise-gate-extension.ts",
-    "authorise-storage-unit-extension": "tsx ts-scripts/smart_gate_extension/authorise-storage-unit-extension.ts",
-    "issue-tribe-jump-permit": "tsx ts-scripts/smart_gate_extension/issue-tribe-jump-permit.ts",
-    "jump-with-permit": "tsx ts-scripts/smart_gate_extension/jump-with-permit.ts",
-    "collect-corpse-bounty": "tsx ts-scripts/smart_gate_extension/collect-corpse-bounty.ts"
-  },
   "dependencies": {
     "@mysten/sui": "^2.0.0",
     "@noble/hashes": "^1.8.0",
@@ -26,5 +10,25 @@
     "prettier": "^3.3.2",
     "tsx": "^4.21.0",
     "typescript": "^5.9.3"
-  }
+  },
+  "engines": {
+    "node": "\u003e=24.0.0",
+    "pnpm": "\u003e=9.0.0"
+  },
+  "name": "builder-scaffold",
+  "packageManager": "pnpm@10.17.0",
+  "private": true,
+  "scripts": {
+    "authorise-gate-extension": "tsx ts-scripts/smart_gate_extension/authorise-gate-extension.ts",
+    "authorise-storage-unit-extension": "tsx ts-scripts/smart_gate_extension/authorise-storage-unit-extension.ts",
+    "collect-corpse-bounty": "tsx ts-scripts/smart_gate_extension/collect-corpse-bounty.ts",
+    "configure-rules": "tsx ts-scripts/smart_gate_extension/configure-rules.ts",
+    "fmt": "prettier --write \"move-contracts/**/*.move\"",
+    "fmt:check": "prettier --check \"move-contracts/**/*.move\" \"ts-scripts/**/*.ts\"",
+    "fmt:ts": "prettier --write \"ts-scripts/**/*.ts\"",
+    "issue-tribe-jump-permit": "tsx ts-scripts/smart_gate_extension/issue-tribe-jump-permit.ts",
+    "jump-with-permit": "tsx ts-scripts/smart_gate_extension/jump-with-permit.ts",
+    "lint": "sh scripts/lint-move.sh"
+  },
+  "type": "module"
 }
