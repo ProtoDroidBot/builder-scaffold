@@ -63,9 +63,25 @@ function matchingId(left, right, label) {
   const b = objectId(right, label);
   if (a !== b)
     throw new Error(
-      `${label} differs between extracted-object-ids.json and npc-deployment.json.`,
+      `${label} differs between extracted-object-ids.json and the world-feature manifest.`,
     );
   return a;
+}
+
+function featureBinding(manifest, name, definition) {
+  if (manifest?.format === "eve-frontier-world-features" && manifest?.schemaVersion === 1) {
+    const capability = manifest.capabilities?.[name];
+    if (capability === undefined || capability?.status === "unavailable") return null;
+    if (!capability || capability.status !== "deployed")
+      throw new Error(`World feature capability ${name} has an invalid status.`);
+    return capability;
+  }
+  const packageId = manifest?.[definition.manifestPackage];
+  const typeOrigin = manifest?.[definition.manifestOrigin];
+  const registryId = manifest?.[definition.manifestRegistry];
+  return packageId && typeOrigin && registryId
+    ? { packageId, typeOrigin, registryId }
+    : null;
 }
 
 export function buildPublicEnvironment(artifact, options = {}) {
@@ -102,6 +118,13 @@ export function buildPublicEnvironment(artifact, options = {}) {
     throw new Error(
       "Feature deployment manifest is required for split-package configuration.",
     );
+  if (
+    manifest.format === "eve-frontier-world-features" &&
+    manifest.schemaVersion === 1 &&
+    (!manifest.capabilities || typeof manifest.capabilities !== "object" ||
+      Array.isArray(manifest.capabilities))
+  )
+    throw new Error("World feature capabilities must be an object.");
   const entries = {
     VITE_SUI_NETWORK: network,
     VITE_SUI_RPC_URL: rpcUrl,
@@ -112,32 +135,41 @@ export function buildPublicEnvironment(artifact, options = {}) {
 
   for (const [field, variable] of Object.entries(worldIds))
     entries[variable] = objectId(artifact.world?.[field], `world.${field}`);
+  const manifestWorld = manifest.format === "eve-frontier-world-features"
+    ? manifest.world
+    : {
+        packageId: manifest.worldPackageId,
+        objectRegistryId: manifest.objectRegistryId,
+        adminAclId: manifest.adminAclId,
+      };
   entries.VITE_EVE_WORLD_TYPE_ORIGIN = matchingId(
     artifact.world?.packageId,
-    manifest.worldPackageId,
+    manifestWorld?.packageId,
     "world package ID",
   );
   matchingId(
     artifact.world?.objectRegistry,
-    manifest.objectRegistryId,
+    manifestWorld?.objectRegistryId,
     "ObjectRegistry ID",
   );
-  matchingId(artifact.world?.adminAcl, manifest.adminAclId, "AdminACL ID");
+  matchingId(artifact.world?.adminAcl, manifestWorld?.adminAclId, "AdminACL ID");
 
   for (const [name, definition] of Object.entries(features)) {
+    const binding = featureBinding(manifest, name, definition);
+    if (!binding) continue;
     const extracted = artifact.features?.[name];
     const packageId = matchingId(
       extracted?.packageId,
-      manifest[definition.manifestPackage],
+      binding.packageId,
       `${name} package ID`,
     );
     const registryId = matchingId(
       extracted?.registryId,
-      manifest[definition.manifestRegistry],
+      binding.registryId,
       `${name} registry ID`,
     );
     const typeOrigin = objectId(
-      manifest[definition.manifestOrigin],
+      binding.typeOrigin,
       `${name} type origin`,
     );
     entries[`VITE_${definition.prefix}_PACKAGE_ID`] = packageId;
@@ -147,7 +179,7 @@ export function buildPublicEnvironment(artifact, options = {}) {
 
   return [
     "# Public browser configuration generated from extracted-object-ids.json",
-    "# and npc-deployment.json. Re-run after a Sui redeployment, then rebuild.",
+    "# and world-features.v1.json. Re-run after a Sui redeployment, then rebuild.",
     ...Object.entries(entries).map(
       ([name, value]) => `${name}=${JSON.stringify(value)}`,
     ),
@@ -163,6 +195,21 @@ async function readJson(filename, label) {
   if (raw.length > 1_048_576)
     throw new Error(`${label} is unexpectedly large.`);
   return JSON.parse(raw);
+}
+
+async function readFeatureManifest(deploymentDirectory) {
+  try {
+    return await readJson(
+      path.join(deploymentDirectory, "world-features.v1.json"),
+      "World feature manifest",
+    );
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+    return readJson(
+      path.join(deploymentDirectory, "npc-deployment.json"),
+      "Legacy feature deployment manifest",
+    );
+  }
 }
 
 async function main() {
@@ -208,10 +255,7 @@ async function main() {
     path.join(deploymentDirectory, "extracted-object-ids.json"),
     "Deployment artifact",
   );
-  const featureDeployment = await readJson(
-    path.join(deploymentDirectory, "npc-deployment.json"),
-    "Feature deployment manifest",
-  );
+  const featureDeployment = await readFeatureManifest(deploymentDirectory);
   const output = buildPublicEnvironment(artifact, {
     ...options,
     featureDeployment,

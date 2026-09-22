@@ -16,10 +16,11 @@ pnpm dev
 ```
 
 Open [the local dApp](http://localhost:5173). The configuration command reads the
-public `extracted-object-ids.json` and `npc-deployment.json` artifacts under
+public `extracted-object-ids.json` and `world-features.v1.json` artifacts under
 `../../world-contracts/deployments/localnet` and creates `.env.local`. The file
 contains the core world IDs plus independent package, type-origin, and registry
 IDs for NPC identity, catapult, Smart Industry, transponder, and assembly access.
+Historical `npc-deployment.json` is accepted only as a compatibility fallback.
 Deploy and configure the world first using the
 [world setup instructions](../setup-world/readme.md).
 
