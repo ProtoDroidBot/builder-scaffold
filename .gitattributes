@@ -1,0 +1,6 @@
+# Parent-repository attributes do not apply inside this submodule.
+*.sh text eol=lf
+Dockerfile* text eol=lf
+env.example text eol=lf
+env.*.example text eol=lf
+.env.example text eol=lf

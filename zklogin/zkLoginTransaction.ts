@@ -1,4 +1,4 @@
-import { SuiClient } from "@mysten/sui/client";
+import { SuiGrpcClient } from "@mysten/sui/grpc";
 import { Ed25519Keypair } from "@mysten/sui/keypairs/ed25519";
 import { coinWithBalance, Transaction } from "@mysten/sui/transactions";
 import { requestSuiFromFaucetV2 } from "@mysten/sui/faucet";
@@ -14,6 +14,7 @@ import {
 import axios from "axios";
 import { jwtDecode, type JwtPayload } from "jwt-decode";
 import { createInterface } from "readline";
+import { executeZkLoginTransaction, getZkLoginBalance, getZkLoginMaxEpoch } from "./zkLoginSui.js";
 
 //** Send a transaction with the zkLogin address.
 //  - Check balance
@@ -29,10 +30,12 @@ const CLIENT_ID = "c8815001-f950-4147-905e-4833d904cd38";
 const PROVER_URL = "https://prover-dev.mystenlabs.com/v1";
 const SUI_NETWORK_URL = "https://fullnode.testnet.sui.io:443";
 
-const suiClient = new SuiClient({ url: SUI_NETWORK_URL });
+const suiClient = new SuiGrpcClient({ baseUrl: SUI_NETWORK_URL, network: "testnet" });
 
 // Fixed salt (TODO: Change to Enoki return)
 const USER_SALT = "45065794681351736022272385507316449656";
+// SDK 2 requires this flag; false preserves jwtToAddress's previous default.
+const LEGACY_ADDRESS = false;
 
 // Helper to prompt user for input
 const promptUser = (question: string): Promise<string> => {
@@ -53,8 +56,7 @@ const promptUser = (question: string): Promise<string> => {
 const calculateProofExpirationEpoch = async (
   epochDuration: number = 5
 ): Promise<number> => {
-  const suiSysState = await suiClient.getLatestSuiSystemState();
-  return Number(suiSysState.epoch) + epochDuration;
+  return getZkLoginMaxEpoch(suiClient, epochDuration);
 };
 
 // Generate ephemeral keypair, randomness, and nonce for zkLogin
@@ -117,15 +119,12 @@ const getProof = async (
 const fetchBalance = async (zkLoginUserAddress: string) => {
   console.log("\n📍 Your zkLogin address:", zkLoginUserAddress);
 
-  const suiBalance = await suiClient.getBalance({
-    owner: zkLoginUserAddress,
-    coinType: "0x2::sui::SUI",
-  });
+  const suiBalance = await getZkLoginBalance(suiClient, zkLoginUserAddress);
 
   console.log("(Make sure this address has SUI for gas fees)\n");
-  console.log("SUI balance:", suiBalance.totalBalance);
+  console.log("SUI balance:", suiBalance);
 
-  if (Number(suiBalance.totalBalance) === 0) {
+  if (BigInt(suiBalance) === 0n) {
     console.log("No current balance");
     console.log("Requesting balance");
     const txDigest = await requestSuiFromFaucetV2({
@@ -136,7 +135,7 @@ const fetchBalance = async (zkLoginUserAddress: string) => {
     console.log("Requested balance from faucet. Digest:", txDigest);
   }
 
-  return suiBalance.totalBalance;
+  return suiBalance;
 };
 
 // Create test transaction bytes
@@ -192,15 +191,11 @@ const executeTxn = async (
 
   console.log("📤 Executing transaction...\n");
 
-  const res = await suiClient.executeTransactionBlock({
-    transactionBlock: signedBytes.bytes,
-    signature: zkLoginSignature,
-    options: { showEffects: true },
-  });
+  const res = await executeZkLoginTransaction(suiClient, txBytes, zkLoginSignature);
 
   console.log("✅ Transaction completed!");
   console.log("   Digest:", res.digest);
-  console.log("   Status:", res.effects?.status.status);
+  console.log("   Status:", "success");
 };
 
 // Main interactive flow
@@ -240,7 +235,7 @@ const main = async () => {
   console.log("\n⚙️  Step 3: Checking balance...\n");
 
   try {
-    await fetchBalance(jwtToAddress(jwt, USER_SALT));
+    await fetchBalance(jwtToAddress(jwt, USER_SALT, LEGACY_ADDRESS));
   } catch (error) {
     console.error("\n❌ Error:", error);
     process.exit(1);
@@ -252,7 +247,7 @@ const main = async () => {
   console.log("   ✓ ZK proof cached\n");
 
   const getTxBytesString = await createTestTransactionBytes(
-    jwtToAddress(jwt, USER_SALT)
+    jwtToAddress(jwt, USER_SALT, LEGACY_ADDRESS)
   );
 
   console.log("\n⚙️  Test transaction bytes:\n", getTxBytesString);
@@ -279,7 +274,7 @@ const main = async () => {
 
       if (txbytesString.toLowerCase() === "test") {
         const testTxBytes = await createTestTransactionBytes(
-          jwtToAddress(jwt, USER_SALT)
+          jwtToAddress(jwt, USER_SALT, LEGACY_ADDRESS)
         );
         console.log("\n⚙️  Test transaction bytes:\n", testTxBytes);
         console.log("\n═".repeat(10));

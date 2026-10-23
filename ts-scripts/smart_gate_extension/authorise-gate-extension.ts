@@ -1,3 +1,4 @@
+import { executeGrpcTransaction } from "../utils/grpc-transaction";
 import "dotenv/config";
 import { Transaction } from "@mysten/sui/transactions";
 import { MODULES } from "../utils/config";
@@ -54,11 +55,7 @@ async function authoriseGate(
         arguments: [tx.object(characterId), gateOwnerCap, returnReceipt],
     });
 
-    const result = await client.signAndExecuteTransaction({
-        transaction: tx,
-        signer: keypair,
-        options: { showEffects: true, showObjectChanges: true, showEvents: true },
-    });
+    const result = await executeGrpcTransaction(client, tx, keypair, { events: true });
 
     console.log("Extension authorized on gate!", gateId);
     console.log("Auth type:", authType);

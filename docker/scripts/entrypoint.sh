@@ -117,17 +117,18 @@ fi
 NODE_PID=$!
 trap 'kill "$NODE_PID" 2>/dev/null || true' EXIT
 
-echo "[sui-dev] Waiting for RPC on port 9000..."
+echo "[sui-dev] Waiting for Sui on port 9000..."
 for i in $(seq 1 60); do
-  curl -s -o /dev/null http://127.0.0.1:9000 2>/dev/null && break
+  timeout 5 sui client --client.config "$CLIENT_YAML" --client.env localnet \
+    chain-identifier --format hex >/dev/null 2>&1 && break
   if [ "$i" -eq 60 ]; then
-    echo "[sui-dev] ERROR: RPC did not become ready" >&2
+    echo "[sui-dev] ERROR: Sui did not become ready" >&2
     kill $NODE_PID 2>/dev/null || true
     exit 1
   fi
   sleep 1
 done
-echo "[sui-dev] RPC responding, waiting for full initialization..."
+echo "[sui-dev] Sui responding, waiting for full initialization..."
 sleep 2
 echo "[sui-dev] Waiting for faucet on port 9123..."
 FAUCET_READY=0
@@ -197,7 +198,7 @@ echo ""
 echo "================================================"
 echo " Sui dev environment ready"
 echo " Local node RPC: http://127.0.0.1:9000"
-echo " Keys:           docker/.env.sui"
+echo " Keys:           $ENV_FILE"
 echo "================================================"
 echo ""
 echo "Layout:"

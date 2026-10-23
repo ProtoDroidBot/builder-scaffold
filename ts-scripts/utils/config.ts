@@ -1,5 +1,5 @@
 import path from "node:path";
-import { SuiJsonRpcClient } from "@mysten/sui/jsonRpc";
+import { SuiGrpcClient } from "@mysten/sui/grpc";
 import { Ed25519Keypair } from "@mysten/sui/keypairs/ed25519";
 import { decodeSuiPrivateKey } from "@mysten/sui/cryptography";
 
@@ -51,9 +51,9 @@ export function getPublishOutputPath(network: string): string {
     return path.resolve(process.cwd(), "deployments", network, PUBLISH_OUTPUT_FILENAME);
 }
 
-export function createClient(network: Network = "localnet"): SuiJsonRpcClient {
+export function createClient(network: Network = "localnet"): SuiGrpcClient {
     const config = getConfig(network);
-    return new SuiJsonRpcClient({ url: config.url, network });
+    return new SuiGrpcClient({ baseUrl: config.url, network });
 }
 
 export function keypairFromPrivateKey(privateKey: string): Ed25519Keypair {

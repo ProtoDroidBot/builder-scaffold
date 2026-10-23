@@ -1,5 +1,7 @@
+import type { SuiClientTypes } from "@mysten/sui/client";
+import { decodeWorldEvent } from "./events";
 import * as fs from "node:fs";
-import { SuiJsonRpcClient } from "@mysten/sui/jsonRpc";
+import { SuiGrpcClient } from "@mysten/sui/grpc";
 import { Ed25519Keypair } from "@mysten/sui/keypairs/ed25519";
 import {
     createClient,
@@ -23,7 +25,7 @@ export interface EnvConfig {
 }
 
 export interface InitializedContext {
-    client: SuiJsonRpcClient;
+    client: SuiGrpcClient;
     keypair: Ed25519Keypair;
     config: WorldConfig;
     address: string;
@@ -102,12 +104,12 @@ export function initializeContext(network: Network, privateKey: string): Initial
 }
 
 export function extractEvent<T = unknown>(
-    result: { events?: Array<{ type: string; parsedJson?: unknown }> | null | undefined },
+    result: { events?: SuiClientTypes.Event[] | null | undefined },
     eventTypeSuffix: string
 ): T | null {
     const events = result.events || [];
-    const event = events.find((event) => event.type.endsWith(eventTypeSuffix));
-    return (event?.parsedJson as T) || null;
+    const event = events.find((event) => event.eventType.endsWith(eventTypeSuffix));
+    return event ? decodeWorldEvent(event.eventType, event.bcs) as T : null;
 }
 
 export async function hydrateWorldConfig(ctx: InitializedContext): Promise<HydratedWorldConfig> {

@@ -28,7 +28,8 @@
     "fmt:ts": "prettier --write \"ts-scripts/**/*.ts\"",
     "issue-tribe-jump-permit": "tsx ts-scripts/smart_gate_extension/issue-tribe-jump-permit.ts",
     "jump-with-permit": "tsx ts-scripts/smart_gate_extension/jump-with-permit.ts",
-    "lint": "sh scripts/lint-move.sh"
+    "lint": "sh scripts/lint-move.sh",
+    "test": "tsx --test tests/*.test.ts"
   },
   "type": "module"
 }

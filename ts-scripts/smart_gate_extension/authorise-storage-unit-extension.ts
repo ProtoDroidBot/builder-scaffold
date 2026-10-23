@@ -1,3 +1,4 @@
+import { executeGrpcTransaction } from "../utils/grpc-transaction";
 import "dotenv/config";
 import { Transaction } from "@mysten/sui/transactions";
 import { MODULES } from "../utils/config";
@@ -61,11 +62,7 @@ async function authoriseStorageUnitExtension(
         arguments: [tx.object(characterId), storageUnitOwnerCap, returnReceipt],
     });
 
-    const result = await client.signAndExecuteTransaction({
-        transaction: tx,
-        signer: keypair,
-        options: { showEffects: true, showObjectChanges: true, showEvents: true },
-    });
+    const result = await executeGrpcTransaction(client, tx, keypair, { events: true });
 
     console.log("Storage unit extension authorized!", storageUnitId);
     console.log("Auth type:", authType);

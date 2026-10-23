@@ -23,7 +23,11 @@ Every start spins up a fresh local Sui node and funds the accounts from the fauc
 
 - **Sui CLI** — build and publish Move packages, interact with localnet/testnet
 - **Node.js & pnpm** — run world-contracts and builder-scaffold TS scripts
-- **Pre-funded keys** — `ADMIN`, `PLAYER_A`, `PLAYER_B` in `docker/.env.sui` (and in container at `/workspace/builder-scaffold/docker/.env.sui`)
+- **Pre-funded keys** — `ADMIN`, `PLAYER_A`, `PLAYER_B` in `/workspace/.sui/.env.sui`, alongside the keystore in the `sui-config` volume. efctl also exports a host copy to `docker/.env.sui`.
+
+`generate-world-env.sh` reads `${SUI_CONFIG_DIR}/.env.sui` by default, with the
+legacy scaffold export as a fallback. Set `ENV_SUI` to use a specific input file.
+It accepts CRLF inputs and writes the world `.env` with LF line endings.
 
 ## Workspace layout
 
@@ -65,7 +69,7 @@ For TS scripts and world-contracts, manually fill in the `.env` files with your 
 
 | Task | Command |
 |------|---------|
-| View keys | `cat /workspace/builder-scaffold/docker/.env.sui` |
+| View keys | `cat "$SUI_CONFIG_DIR/.env.sui"` |
 | List addresses | `sui client addresses` |
 | Switch network | `sui client switch --env testnet` |
 | Import a key | `sui keytool import <key> ed25519` |
@@ -83,7 +87,9 @@ sui client new-env --alias localnet --rpc http://127.0.0.1:9000
 sui client switch --env localnet
 ```
 
-Wait until the container logs `RPC ready` before connecting. Import keys from `docker/.env.sui` if needed.
+Wait until the container logs `Sui dev environment ready` before connecting.
+The keys are in `/workspace/.sui/.env.sui` inside the container; efctl also exports
+them to `docker/.env.sui` on the host.
 
 ## PostgreSQL Indexer & GraphQL
 

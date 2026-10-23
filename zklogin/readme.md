@@ -4,8 +4,14 @@ Interactive CLI for executing Sui transactions with zkLogin via EVE Frontier OAu
 
 ## Usage
 
-pnpm install
+pnpm install --ignore-workspace
 pnpm zklogin
+
+This demo keeps its own dependency lockfile. `--ignore-workspace` installs that
+package when running from inside the parent builder-scaffold checkout.
+
+Run `pnpm typecheck` and `pnpm test` to check the native gRPC integration without
+starting OAuth, requesting a proof, or sending a transaction.
 
 ## Flow
 
@@ -19,5 +25,5 @@ pnpm zklogin
 
 Edit `zkLoginTransaction.ts` to change:
 - `AUTH_URL` / `CLIENT_ID` - OAuth provider settings
-- `SUI_NETWORK_URL` - Target Sui network (default: devnet)
+- `SUI_NETWORK_URL` - Target Sui gRPC endpoint (default: testnet)
 - `PROVER_URL` - ZK prover endpoint

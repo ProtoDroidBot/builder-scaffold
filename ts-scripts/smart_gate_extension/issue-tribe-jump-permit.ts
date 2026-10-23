@@ -1,3 +1,4 @@
+import { executeGrpcTransaction } from "../utils/grpc-transaction";
 import "dotenv/config";
 import { Transaction } from "@mysten/sui/transactions";
 import { deriveObjectId } from "../utils/derive-object-id";
@@ -42,11 +43,7 @@ async function issueJumpPermit(
         ],
     });
 
-    const result = await client.signAndExecuteTransaction({
-        transaction: tx,
-        signer: keypair,
-        options: { showEffects: true, showObjectChanges: true, showEvents: true },
-    });
+    const result = await executeGrpcTransaction(client, tx, keypair, { events: true });
 
     console.log("JumpPermit issued!");
     console.log("Transaction digest:", result.digest);

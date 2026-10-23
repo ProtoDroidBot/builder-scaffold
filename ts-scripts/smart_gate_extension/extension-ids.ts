@@ -1,4 +1,4 @@
-import { SuiJsonRpcClient } from "@mysten/sui/jsonRpc";
+import { SuiGrpcClient } from "@mysten/sui/grpc";
 import { requireEnv } from "../utils/helper";
 import { MODULE } from "./modules";
 
@@ -31,18 +31,18 @@ export function resolveSmartGateExtensionIdsFromEnv(): {
  * BUILDER_PACKAGE_ID and EXTENSION_CONFIG_ID come from .env (set after publishing).
  */
 export async function resolveSmartGateExtensionIds(
-    client: SuiJsonRpcClient,
+    client: SuiGrpcClient,
     ownerAddress: string
 ): Promise<SmartGateExtensionIds> {
     const { builderPackageId, extensionConfigId } = resolveSmartGateExtensionIdsFromEnv();
     const adminCapType = `${builderPackageId}::${MODULE.CONFIG}::AdminCap`;
-    const result = await client.getOwnedObjects({
+    const result = await client.listOwnedObjects({
         owner: ownerAddress,
-        filter: { StructType: adminCapType },
+        type: adminCapType,
         limit: 1,
     });
 
-    const adminCapId = result.data[0]?.data?.objectId;
+    const adminCapId = result.objects[0]?.objectId;
     if (!adminCapId) {
         throw new Error(
             `AdminCap not found for ${ownerAddress}. ` +
