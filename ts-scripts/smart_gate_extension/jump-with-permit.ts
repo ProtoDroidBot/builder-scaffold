@@ -23,9 +23,9 @@ import { executeSponsoredTransaction } from "../utils/transaction";
 async function getOwnedJumpPermitId(
     client: SuiGrpcClient,
     owner: string,
-    worldPackageId: string
+    gateTypeOrigin: string
 ): Promise<string | null> {
-    const type = `${worldPackageId}::${MODULES.GATE}::JumpPermit`;
+    const type = `${gateTypeOrigin}::${MODULES.GATE}::JumpPermit`;
     const res = await client.listOwnedObjects({
         owner,
         type,
@@ -54,7 +54,7 @@ async function jumpWithPermit(
         config.packageId
     );
 
-    const jumpPermitId = await getOwnedJumpPermitId(client, address, config.packageId);
+    const jumpPermitId = await getOwnedJumpPermitId(client, address, config.gate?.typeOrigin ?? config.packageId);
     if (!jumpPermitId) {
         throw new Error("You should own a JumpPermit object. Run issue-tribe-jump-permit first.");
     }
@@ -64,7 +64,7 @@ async function jumpWithPermit(
     tx.setGasOwner(adminAddress);
 
     tx.moveCall({
-        target: `${config.packageId}::${MODULES.GATE}::jump_with_permit`,
+        target: `${config.gate?.packageId ?? config.packageId}::${MODULES.GATE}::jump_with_permit`,
         arguments: [
             tx.object(sourceGateId),
             tx.object(destinationGateId),

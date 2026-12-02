@@ -4,7 +4,7 @@
 /// - withdraw an item from a player's `StorageUnit` (with owner auth)
 /// - validate it against a bounty rule (stored under `ExtensionConfig`)
 /// - deposit it into an owner `StorageUnit`
-/// - issue a `world::gate::JumpPermit` so the player can use the gate
+/// - issue a `world_gate::gate::JumpPermit` so the player can use the gate
 module smart_gate_extension::corpse_gate_bounty;
 
 use smart_gate_extension::config::{Self, AdminCap, XAuth, ExtensionConfig};
@@ -12,9 +12,9 @@ use sui::clock::Clock;
 use world::{
     access::OwnerCap,
     character::Character,
-    gate::{Self, Gate},
     storage_unit::StorageUnit
 };
+use world_gate::gate::{Self, Gate};
 
 // === Errors ===
 #[error(code = 0)]

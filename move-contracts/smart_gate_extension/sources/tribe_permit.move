@@ -1,13 +1,13 @@
-/// Example builder extension for `world::gate` using the typed-witness extension pattern.
+/// Example builder extension for `world_gate::gate` using the typed-witness extension pattern.
 ///
 /// This module demonstrates how builders/players can enforce custom jump rules by issuing a
-/// `world::gate::JumpPermit` from extension logic:
+/// `world_gate::gate::JumpPermit` from extension logic:
 /// - Gate owners configure a gate to use this extension by authorizing the witness type `XAuth`
-///   on the gate (via `world::gate::authorize_extension<XAuth>`).
-/// - Once configured, travelers must use `world::gate::jump_with_permit`; default `jump` is not allowed.
+///   on the gate (via `world_gate::gate::authorize_extension<XAuth>`).
+/// - Once configured, travelers must use `world_gate::gate::jump_with_permit`; default `jump` is not allowed.
 /// - This extension issues permits through `issue_jump_permit`, which:
 ///   - checks a simple rule (character must belong to the configured starter `tribe`)
-///   - calls `world::gate::issue_jump_permit<XAuth>` to mint a single-use permit to the character.
+///   - calls `world_gate::gate::issue_jump_permit<XAuth>` to mint a single-use permit to the character.
 ///
 /// Configuration for this extension is stored in the shared `ExtensionConfig` object.
 #[allow(unused_use)]
@@ -15,7 +15,8 @@ module smart_gate_extension::tribe_permit;
 
 use smart_gate_extension::config::{Self, AdminCap, XAuth, ExtensionConfig};
 use sui::clock::Clock;
-use world::{character::Character, gate::{Self, Gate}};
+use world::character::Character;
+use world_gate::gate::{Self, Gate};
 
 // === Errors ===
 #[error(code = 0)]

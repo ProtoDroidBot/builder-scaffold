@@ -15,6 +15,7 @@ export type WorldObjectIds = {
     energyConfig: string;
     fuelConfig: string;
     gateConfig: string;
+    gate?: { packageId: string; typeOrigin: string };
 };
 
 export type ExtractedObjectIds = {

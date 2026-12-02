@@ -39,19 +39,19 @@ async function authoriseGate(
 
     const [gateOwnerCap, returnReceipt] = tx.moveCall({
         target: `${config.packageId}::${MODULES.CHARACTER}::borrow_owner_cap`,
-        typeArguments: [`${config.packageId}::${MODULES.GATE}::Gate`],
+        typeArguments: [`${config.gate?.typeOrigin ?? config.packageId}::${MODULES.GATE}::Gate`],
         arguments: [tx.object(characterId), tx.object(gateOwnerCapId)],
     });
 
     tx.moveCall({
-        target: `${config.packageId}::${MODULES.GATE}::authorize_extension`,
+        target: `${config.gate?.packageId ?? config.packageId}::${MODULES.GATE}::authorize_extension`,
         typeArguments: [authType],
         arguments: [tx.object(gateId), gateOwnerCap],
     });
 
     tx.moveCall({
         target: `${config.packageId}::${MODULES.CHARACTER}::return_owner_cap`,
-        typeArguments: [`${config.packageId}::${MODULES.GATE}::Gate`],
+        typeArguments: [`${config.gate?.typeOrigin ?? config.packageId}::${MODULES.GATE}::Gate`],
         arguments: [tx.object(characterId), gateOwnerCap, returnReceipt],
     });
 
